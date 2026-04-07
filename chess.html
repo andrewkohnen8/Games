@@ -7,196 +7,278 @@
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root { --sq: 70px; }
+    :root { --sq: 72px; }
 
     body {
       min-height: 100vh;
-      background: #111;
+      background: #0d1117;
       background-image:
-        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
       background-size: 32px 32px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px 12px;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 16px 12px;
       font-family: 'Press Start 2P', monospace;
       color: #eee;
     }
 
     h1 {
-      font-size: 1.3rem;
-      color: #5D9E31;
+      font-size: 1.2rem; color: #5D9E31;
       text-shadow: 3px 3px 0 #1a4800;
-      margin-bottom: 8px;
-      letter-spacing: 3px;
+      margin-bottom: 6px; letter-spacing: 3px;
     }
 
     #status {
-      font-size: 0.55rem;
-      color: #F9C50D;
+      font-size: 0.52rem; color: #F9C50D;
       text-shadow: 2px 2px 0 #6a4a00;
-      margin-bottom: 14px;
-      min-height: 1.4em;
-      text-align: center;
+      margin-bottom: 10px; min-height: 1.4em; text-align: center;
     }
 
-    #game-wrap {
-      display: flex;
-      gap: 18px;
-      align-items: flex-start;
+    /* ── Replay bar ── */
+    #replay-bar {
+      display: none; align-items: center; gap: 6px;
+      margin-bottom: 8px; flex-wrap: wrap; justify-content: center;
     }
+    #replay-bar.active { display: flex; }
+    #replay-bar button {
+      font-family: 'Press Start 2P', monospace; font-size: 0.6rem;
+      padding: 5px 9px; background: #222; border: 2px solid #5D9E31;
+      color: #5D9E31; cursor: pointer;
+    }
+    #replay-bar button:hover { background: #1a4800; }
+    #rb-label { font-size: 0.38rem; color: #aaa; min-width: 100px; text-align: center; }
+    #rb-exit { border-color: #e94560 !important; color: #e94560 !important; }
+    #rb-exit:hover { background: #3a0010 !important; }
+
+    #game-wrap { display: flex; gap: 16px; align-items: flex-start; }
 
     /* ── Board area ── */
     #board-area { display: flex; align-items: flex-start; }
-
     #rank-labels { display: flex; flex-direction: column; margin-right: 5px; }
-    .rlbl {
-      width: 14px; height: var(--sq);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 0.38rem; color: #555;
-    }
-
+    .rlbl { width: 14px; height: var(--sq); display: flex; align-items: center; justify-content: center; font-size: 0.38rem; color: #555; }
     #board-col { display: flex; flex-direction: column; }
-
     #board {
       display: grid;
       grid-template-columns: repeat(8, var(--sq));
       grid-template-rows: repeat(8, var(--sq));
-      border: 4px solid #5D4037;
-      outline: 4px solid #3E2723;
+      border: 4px solid #5D4037; outline: 4px solid #3E2723;
       box-shadow: 6px 6px 0 #000;
     }
-
     #file-labels { display: flex; margin-top: 5px; }
     .flbl { width: var(--sq); text-align: center; font-size: 0.38rem; color: #555; }
 
-    /* ── Squares ── */
+    /* ── Squares — Grass & Dirt blocks ── */
     .sq {
       width: var(--sq); height: var(--sq);
       display: flex; align-items: center; justify-content: center;
-      position: relative; cursor: pointer;
+      position: relative; cursor: pointer; overflow: hidden;
     }
-    .sq.light { background: #D4BC7D; }
-    .sq.dark  { background: #8B5E3C; }
-    .sq.light::before, .sq.dark::before {
-      content: ''; position: absolute; inset: 0;
-      background: linear-gradient(135deg, rgba(255,255,255,0.13) 0%, transparent 55%);
+
+    /* Grass block (light squares) */
+    .sq.light {
+      background-color: #5A9A28;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,0.12) 2px, transparent 2px),
+        radial-gradient(circle at 70% 40%, rgba(0,0,0,0.15) 2px, transparent 2px),
+        radial-gradient(circle at 45% 75%, rgba(255,255,255,0.08) 2px, transparent 2px),
+        radial-gradient(circle at 85% 80%, rgba(0,0,0,0.12) 2px, transparent 2px),
+        radial-gradient(circle at 10% 60%, rgba(255,255,255,0.1) 2px, transparent 2px),
+        linear-gradient(180deg, #6DB832 0%, #5A9A28 40%, #4A7A1E 100%);
+    }
+    .sq.light::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(0,0,0,0.06) 0px, rgba(0,0,0,0.06) 1px, transparent 1px, transparent 8px),
+        repeating-linear-gradient(-45deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, transparent 1px, transparent 8px);
+    }
+
+    /* Dirt block (dark squares) */
+    .sq.dark {
+      background-color: #7A4E2D;
+      background-image:
+        radial-gradient(circle at 25% 30%, rgba(0,0,0,0.3) 3px, transparent 3px),
+        radial-gradient(circle at 65% 20%, rgba(255,255,255,0.08) 2px, transparent 2px),
+        radial-gradient(circle at 80% 65%, rgba(0,0,0,0.25) 3px, transparent 3px),
+        radial-gradient(circle at 15% 70%, rgba(255,255,255,0.06) 2px, transparent 2px),
+        radial-gradient(circle at 50% 50%, rgba(0,0,0,0.15) 4px, transparent 4px),
+        linear-gradient(135deg, #8B5A35 0%, #7A4E2D 50%, #5E3A1A 100%);
+    }
+    .sq.dark::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 6px),
+        repeating-linear-gradient(90deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 6px);
+    }
+
+    .sq.selected { background: #F9C50D !important; }
+    .sq.selected::after { display: none; }
+    .sq.check-sq  { background: #CC1A00 !important; }
+    .sq.check-sq::after { display: none; }
+    .sq.last-from, .sq.last-to { background: #B8960A !important; }
+    .sq.last-from::after, .sq.last-to::after { display: none; }
+
+    /* Valid move indicators */
+    .sq.v-move::before {
+      content: ''; position: absolute; z-index: 2;
+      width: calc(var(--sq) * 0.34); height: calc(var(--sq) * 0.34);
+      background: rgba(0,0,0,0.28); border-radius: 50%;
       pointer-events: none;
     }
-    .sq.selected  { background: #F9C50D !important; }
-    .sq.check-sq  { background: #CC1A00 !important; }
-
-    .sq.v-move::after {
-      content: ''; position: absolute;
-      width: calc(var(--sq) * 0.36); height: calc(var(--sq) * 0.36);
-      background: rgba(0,180,0,0.55); border: 2px solid rgba(0,110,0,0.8);
-      border-radius: 3px; pointer-events: none; z-index: 0;
-    }
-    .sq.v-cap::after {
-      content: ''; position: absolute; inset: 3px;
-      border: 5px solid rgba(220,60,0,0.75);
-      border-radius: 3px; pointer-events: none; z-index: 0;
+    .sq.v-cap::before {
+      content: ''; position: absolute; z-index: 2; inset: 4px;
+      border: 5px solid rgba(0,0,0,0.28);
+      border-radius: 50%; pointer-events: none;
     }
 
-    /* ── Pieces ── */
+    /* ── Pieces — classic round chess pieces ── */
     .piece {
-      width: calc(var(--sq) - 8px); height: calc(var(--sq) - 8px);
+      width: calc(var(--sq) - 10px); height: calc(var(--sq) - 10px);
       display: flex; align-items: center; justify-content: center;
-      font-size: calc(var(--sq) * 0.50);
-      border-radius: 4px; border: 3px solid rgba(0,0,0,0.55);
-      box-shadow: 3px 3px 0 rgba(0,0,0,0.65),
-        inset 2px 2px 0 rgba(255,255,255,0.28),
-        inset -2px -2px 0 rgba(0,0,0,0.22);
-      position: relative; z-index: 1;
-      user-select: none; transition: transform 0.08s;
-      image-rendering: pixelated;
+      font-size: calc(var(--sq) * 0.58);
+      border-radius: 50%;
+      border: 2px solid rgba(0,0,0,0.5);
+      position: relative; z-index: 3;
+      user-select: none;
+      transition: transform 0.08s;
+      line-height: 1;
     }
-    .sq:hover .piece { transform: translateY(-2px); }
+    .sq:hover .piece { transform: translateY(-3px); }
 
-    .wK { background: linear-gradient(145deg,#FFD700,#B8860B); color:#4a2800; }
-    .wQ { background: linear-gradient(145deg,#7CE8EB,#009DC4); color:#003545; }
-    .wR { background: linear-gradient(145deg,#C0C0C0,#757575); color:#222;    }
-    .wB { background: linear-gradient(145deg,#4CAF50,#1B5E20); color:#eee;    }
-    .wN { background: linear-gradient(145deg,#C49A3C,#7A5520); color:#3B1F0A; }
-    .wP { background: linear-gradient(145deg,#E8D57A,#C4A840); color:#5A3A00; }
+    /* White pieces — ivory/cream */
+    .wK,.wQ,.wR,.wB,.wN,.wP {
+      background: radial-gradient(circle at 35% 28%, #FFFAF0, #C8A850);
+      color: #1A0A00;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.55),
+        inset 0 -3px 5px rgba(0,0,0,0.2),
+        inset 0 3px 5px rgba(255,255,255,0.7);
+    }
 
-    .bK { background: linear-gradient(145deg,#3A2A50,#0D0020); color:#9B7FDA; }
-    .bQ { background: linear-gradient(145deg,#8B40CC,#3A0080); color:#DDB0FF; }
-    .bR { background: linear-gradient(145deg,#555,#222);        color:#BDBDBD; }
-    .bB { background: linear-gradient(145deg,#1E6B3A,#052015); color:#7EE8A0; }
-    .bN { background: linear-gradient(145deg,#4A2010,#1A0500); color:#A07050; }
-    .bP { background: linear-gradient(145deg,#8B1A1A,#3A0000); color:#FF8080; }
+    /* Black pieces — dark walnut */
+    .bK,.bQ,.bR,.bB,.bN,.bP {
+      background: radial-gradient(circle at 35% 28%, #4A2A0A, #0A0500);
+      color: #E8D090;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.7),
+        inset 0 -3px 5px rgba(0,0,0,0.5),
+        inset 0 3px 5px rgba(255,255,255,0.12);
+    }
+
+    /* Slide animation */
+    .piece.sliding {
+      animation: slideFrom 0.22s ease;
+    }
+    @keyframes slideFrom {
+      from { transform: translate(var(--slide-x,0px), var(--slide-y,0px)); }
+      to   { transform: translate(0,0); }
+    }
 
     /* ── Sidebar ── */
-    #sidebar { display: flex; flex-direction: column; gap: 12px; width: 185px; }
+    #sidebar { display: flex; flex-direction: column; gap: 10px; width: 190px; }
 
     .panel {
-      background: #1C1C1C; border: 3px solid #5D4037;
+      background: #161b22; border: 3px solid #5D4037;
       box-shadow: 3px 3px 0 #000; padding: 10px;
     }
     .ptitle {
-      font-size: 0.42rem; color: #5D9E31;
+      font-size: 0.40rem; color: #5D9E31;
       text-shadow: 1px 1px 0 #1a4800;
       margin-bottom: 7px; letter-spacing: 1px;
     }
 
-    .cap-area {
-      min-height: 28px; display: flex; flex-wrap: wrap;
-      gap: 1px; font-size: 1.1rem; line-height: 1.3;
-    }
-
-    /* Mode toggle buttons */
+    /* Mode / options toggles */
     .tog-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
-    .tog {
-      font-family: 'Press Start 2P', monospace;
-      font-size: 0.36rem; padding: 5px 6px; cursor: pointer;
-      background: #2A2A2A; border: 2px solid #444; color: #666;
-      user-select: none; transition: background 0.1s, color 0.1s, border-color 0.1s;
-    }
-    .tog input { display: none; }
-    .tog input:checked ~ .tog-lbl {
-      background: #1a4800; border-color: #5D9E31; color: #5D9E31;
-    }
-    label.tog { display: flex; align-items: center; }
+    label.tog { display: flex; }
+    label.tog input { display: none; }
     label.tog .tog-lbl {
-      font-family: 'Press Start 2P', monospace;
-      font-size: 0.36rem; padding: 5px 6px;
-      background: #2A2A2A; border: 2px solid #444; color: #666;
-      user-select: none; transition: background 0.1s, color 0.1s, border-color 0.1s;
-      display: block;
+      font-family: 'Press Start 2P', monospace; font-size: 0.34rem;
+      padding: 5px 6px; background: #2A2A2A; border: 2px solid #444; color: #666;
+      cursor: pointer; user-select: none;
+      transition: background 0.1s, color 0.1s, border-color 0.1s; display: block;
     }
     label.tog:hover .tog-lbl { border-color: #5D9E31; color: #aaa; }
-    label.tog input:checked + .tog-lbl {
-      background: #1a4800; border-color: #5D9E31; color: #7DCC3A;
-    }
-
+    label.tog input:checked + .tog-lbl { background: #1a4800; border-color: #5D9E31; color: #7DCC3A; }
     #ai-opts { margin-top: 6px; }
+
+    /* Clock */
+    #tc-select {
+      font-family: 'Press Start 2P', monospace; font-size: 0.36rem;
+      background: #2A2A2A; border: 2px solid #5D4037; color: #ccc;
+      padding: 4px 6px; width: 100%; margin-bottom: 8px; cursor: pointer;
+    }
+    .clock {
+      font-size: 0.46rem; padding: 6px 8px; margin: 3px 0;
+      background: #111; border: 2px solid #333; color: #666;
+      letter-spacing: 1px; display: flex; justify-content: space-between;
+      align-items: center; transition: border-color 0.2s, color 0.2s;
+    }
+    .clock.active-clock { border-color: #5D9E31; color: #7DCC3A; }
+    .clock.low-time { border-color: #e94560 !important; color: #e94560 !important; animation: urgentPulse 0.5s infinite alternate; }
+    @keyframes urgentPulse { from { opacity: 1; } to { opacity: 0.5; } }
+
+    .cap-area { min-height: 24px; display: flex; flex-wrap: wrap; gap: 1px; font-size: 1rem; line-height: 1.3; }
 
     button#new-game {
       background: #5D9E31; color: #fff;
       border: none; border-bottom: 4px solid #1a4800;
-      padding: 11px 8px;
-      font-family: 'Press Start 2P', monospace; font-size: 0.5rem;
+      padding: 10px 8px;
+      font-family: 'Press Start 2P', monospace; font-size: 0.48rem;
       cursor: pointer; width: 100%; letter-spacing: 1px;
       box-shadow: 2px 2px 0 #000;
       transition: background 0.1s, transform 0.1s, border-bottom-width 0.1s;
     }
-    button#new-game:hover  { background: #4A8522; }
+    button#new-game:hover { background: #4A8522; }
     button#new-game:active { transform: translateY(2px); border-bottom-width: 2px; }
 
-    #move-log { max-height: 160px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5D4037 #1C1C1C; }
-    .log-row { font-size: 0.37rem; color: #666; line-height: 2; }
+    #move-log { max-height: 140px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5D4037 #161b22; }
+    .log-row { font-size: 0.35rem; color: #555; line-height: 2.2; cursor: default; }
     .log-row:last-child { color: #bbb; }
+    .log-row.current { color: #F9C50D; background: rgba(249,197,13,0.08); }
 
-    .legend { font-size: 0.34rem; color: #555; line-height: 2; }
+    .legend { font-size: 0.32rem; color: #555; line-height: 2.2; }
+
+    /* ── Grade modal ── */
+    #grade-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.82); z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    #grade-overlay.active { display: flex; }
+    #grade-box {
+      background: #161b22; border: 4px solid #5D4037;
+      outline: 4px solid #3E2723;
+      box-shadow: 8px 8px 0 #000;
+      padding: 24px 28px; min-width: 300px; max-width: 90vw;
+      font-family: 'Press Start 2P', monospace;
+    }
+    #grade-box h2 { font-size: 0.8rem; color: #5D9E31; margin-bottom: 14px; text-align: center; }
+    #grade-box .g-score { font-size: 1.6rem; color: #F9C50D; text-align: center; margin-bottom: 16px; }
+    #grade-box .g-row { font-size: 0.38rem; color: #bbb; margin: 6px 0; display: flex; justify-content: space-between; gap: 16px; }
+    #grade-box .g-row span { color: #eee; }
+    #grade-box .g-btns { display: flex; gap: 10px; margin-top: 18px; }
+    #grade-box button {
+      flex: 1; font-family: 'Press Start 2P', monospace; font-size: 0.42rem;
+      padding: 9px 6px; cursor: pointer; border: none;
+    }
+    #btn-review { background: #5D9E31; color: #fff; border-bottom: 4px solid #1a4800; }
+    #btn-review:hover { background: #4A8522; }
+    #btn-dismiss { background: #333; color: #aaa; border-bottom: 4px solid #111; }
+    #btn-dismiss:hover { background: #444; }
+    .g-label { color: #777; }
   </style>
 </head>
 <body>
 
 <h1>MINECRAFT CHESS</h1>
 <div id="status">White's turn</div>
+
+<!-- Replay navigation bar -->
+<div id="replay-bar">
+  <button id="rb-start">⏮</button>
+  <button id="rb-prev">◀</button>
+  <span id="rb-label">Move 0 / 0</span>
+  <button id="rb-next">▶</button>
+  <button id="rb-end">⏭</button>
+  <button id="rb-exit">✕ EXIT</button>
+</div>
 
 <div id="game-wrap">
 
@@ -210,7 +292,7 @@
 
   <div id="sidebar">
 
-    <!-- Mode selector -->
+    <!-- Game mode -->
     <div class="panel">
       <div class="ptitle">GAME MODE</div>
       <div class="tog-row">
@@ -218,18 +300,34 @@
         <label class="tog"><input type="radio" name="mode" value="ai"><span class="tog-lbl">VS AI</span></label>
       </div>
       <div id="ai-opts" style="display:none">
-        <div class="ptitle" style="margin-top:6px">DIFFICULTY</div>
+        <div class="ptitle" style="margin-top:5px">DIFFICULTY</div>
         <div class="tog-row">
           <label class="tog"><input type="radio" name="diff" value="easy"><span class="tog-lbl">EASY</span></label>
           <label class="tog"><input type="radio" name="diff" value="medium" checked><span class="tog-lbl">MED</span></label>
           <label class="tog"><input type="radio" name="diff" value="hard"><span class="tog-lbl">HARD</span></label>
         </div>
-        <div class="ptitle" style="margin-top:6px">PLAY AS</div>
+        <div class="ptitle" style="margin-top:5px">PLAY AS</div>
         <div class="tog-row">
           <label class="tog"><input type="radio" name="color" value="w" checked><span class="tog-lbl">WHITE</span></label>
           <label class="tog"><input type="radio" name="color" value="b"><span class="tog-lbl">BLACK</span></label>
         </div>
       </div>
+    </div>
+
+    <!-- Clock -->
+    <div class="panel">
+      <div class="ptitle">TIME CONTROL</div>
+      <select id="tc-select">
+        <option value="inf">No limit (∞)</option>
+        <option value="1+0">1 min (Bullet)</option>
+        <option value="3+2">3+2 (Blitz)</option>
+        <option value="5+0" selected>5 min (Blitz)</option>
+        <option value="10+0">10 min (Rapid)</option>
+        <option value="15+10">15+10 (Rapid)</option>
+        <option value="30+0">30 min (Classic)</option>
+      </select>
+      <div id="clock-b" class="clock"><span>BLACK</span><span id="cb-time">05:00</span></div>
+      <div id="clock-w" class="clock active-clock"><span>WHITE</span><span id="cw-time">05:00</span></div>
     </div>
 
     <div class="panel">
@@ -240,24 +338,43 @@
       <div class="ptitle">WHITE CAPTURED</div>
       <div class="cap-area" id="cap-w"></div>
     </div>
+
     <button id="new-game">NEW GAME</button>
+
     <div class="panel">
       <div class="ptitle">MOVES</div>
       <div id="move-log"></div>
     </div>
     <div class="panel">
-      <div class="ptitle">BLOCK GUIDE</div>
+      <div class="ptitle">PIECES</div>
       <div class="legend">
-        ♔/♚ Gold = King<br>
-        ♕/♛ Diamond = Queen<br>
-        ♖/♜ Stone = Rook<br>
-        ♗/♝ Emerald = Bishop<br>
-        ♘/♞ Oak = Knight<br>
-        ♙/♟ Sand = Pawn
+        ♔/♚ King &nbsp; ♕/♛ Queen<br>
+        ♖/♜ Rook &nbsp; ♗/♝ Bishop<br>
+        ♘/♞ Knight &nbsp; ♙/♟ Pawn<br><br>
+        <span style="color:#5D9E31">■</span> Grass &nbsp;
+        <span style="color:#7A4E2D">■</span> Dirt
       </div>
     </div>
   </div>
 
+</div>
+
+<!-- Grade modal -->
+<div id="grade-overlay">
+  <div id="grade-box">
+    <h2 id="g-title">GAME OVER</h2>
+    <div class="g-score" id="g-score">—</div>
+    <div class="g-row"><span class="g-label">ACCURACY</span><span id="g-acc">—</span></div>
+    <div class="g-row"><span class="g-label">BRILLIANT ✨</span><span id="g-brill">—</span></div>
+    <div class="g-row"><span class="g-label">GOOD ✅</span><span id="g-good">—</span></div>
+    <div class="g-row"><span class="g-label">INACCURACY ⚠️</span><span id="g-inacc">—</span></div>
+    <div class="g-row"><span class="g-label">MISTAKE ❌</span><span id="g-mist">—</span></div>
+    <div class="g-row"><span class="g-label">BLUNDER 💀</span><span id="g-blund">—</span></div>
+    <div class="g-btns">
+      <button id="btn-review">REVIEW</button>
+      <button id="btn-dismiss">CLOSE</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -277,74 +394,24 @@ const INIT = [
   ['wR','wN','wB','wQ','wK','wB','wN','wR'],
 ];
 
-// ─────────────────────────────────────────────
-//  Piece-square tables  (row 0 = rank 8 = black's back rank)
-//  For white: use PST[type][r][c]
-//  For black: use PST[type][7-r][c]  (mirror vertically)
-// ─────────────────────────────────────────────
-const PVAL = {P:100, N:320, B:330, R:500, Q:900, K:20000};
+const TIME_CONTROLS = {
+  'inf':{t:Infinity,i:0},
+  '1+0':{t:60000,i:0},'3+2':{t:180000,i:2000},
+  '5+0':{t:300000,i:0},'10+0':{t:600000,i:0},
+  '15+10':{t:900000,i:10000},'30+0':{t:1800000,i:0},
+};
 
+// ─────────────────────────────────────────────
+//  Piece-square tables
+// ─────────────────────────────────────────────
+const PVAL = {P:100,N:320,B:330,R:500,Q:900,K:20000};
 const PST = {
-  P:[
-    [  0,  0,  0,  0,  0,  0,  0,  0],
-    [ 50, 50, 50, 50, 50, 50, 50, 50],
-    [ 10, 10, 20, 30, 30, 20, 10, 10],
-    [  5,  5, 10, 25, 25, 10,  5,  5],
-    [  0,  0,  0, 20, 20,  0,  0,  0],
-    [  5, -5,-10,  0,  0,-10, -5,  5],
-    [  5, 10, 10,-20,-20, 10, 10,  5],
-    [  0,  0,  0,  0,  0,  0,  0,  0],
-  ],
-  N:[
-    [-50,-40,-30,-30,-30,-30,-40,-50],
-    [-40,-20,  0,  0,  0,  0,-20,-40],
-    [-30,  0, 10, 15, 15, 10,  0,-30],
-    [-30,  5, 15, 20, 20, 15,  5,-30],
-    [-30,  0, 15, 20, 20, 15,  0,-30],
-    [-30,  5, 10, 15, 15, 10,  5,-30],
-    [-40,-20,  0,  5,  5,  0,-20,-40],
-    [-50,-40,-20,-30,-30,-20,-40,-50],
-  ],
-  B:[
-    [-20,-10,-10,-10,-10,-10,-10,-20],
-    [-10,  0,  0,  0,  0,  0,  0,-10],
-    [-10,  0,  5, 10, 10,  5,  0,-10],
-    [-10,  5,  5, 10, 10,  5,  5,-10],
-    [-10,  0, 10, 10, 10, 10,  0,-10],
-    [-10, 10, 10, 10, 10, 10, 10,-10],
-    [-10,  5,  0,  0,  0,  0,  5,-10],
-    [-20,-10,-40,-10,-10,-40,-10,-20],
-  ],
-  R:[
-    [  0,  0,  0,  0,  0,  0,  0,  0],
-    [  5, 10, 10, 10, 10, 10, 10,  5],
-    [ -5,  0,  0,  0,  0,  0,  0, -5],
-    [ -5,  0,  0,  0,  0,  0,  0, -5],
-    [ -5,  0,  0,  0,  0,  0,  0, -5],
-    [ -5,  0,  0,  0,  0,  0,  0, -5],
-    [ -5,  0,  0,  0,  0,  0,  0, -5],
-    [  0,  0,  0,  5,  5,  0,  0,  0],
-  ],
-  Q:[
-    [-20,-10,-10, -5, -5,-10,-10,-20],
-    [-10,  0,  0,  0,  0,  0,  0,-10],
-    [-10,  0,  5,  5,  5,  5,  0,-10],
-    [ -5,  0,  5,  5,  5,  5,  0, -5],
-    [  0,  0,  5,  5,  5,  5,  0, -5],
-    [-10,  5,  5,  5,  5,  5,  0,-10],
-    [-10,  0,  5,  0,  0,  0,  0,-10],
-    [-20,-10,-10, -5, -5,-10,-10,-20],
-  ],
-  K:[
-    [-30,-40,-40,-50,-50,-40,-40,-30],
-    [-30,-40,-40,-50,-50,-40,-40,-30],
-    [-30,-40,-40,-50,-50,-40,-40,-30],
-    [-30,-40,-40,-50,-50,-40,-40,-30],
-    [-20,-30,-30,-40,-40,-30,-30,-20],
-    [-10,-20,-20,-20,-20,-20,-20,-10],
-    [ 20, 20,  0,  0,  0,  0, 20, 20],
-    [ 20, 30, 10,  0,  0, 10, 30, 20],
-  ],
+  P:[[0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],[5,5,10,25,25,10,5,5],[0,0,0,20,20,0,0,0],[5,-5,-10,0,0,-10,-5,5],[5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]],
+  N:[[-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],[-30,5,15,20,20,15,5,-30],[-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],[-40,-20,0,5,5,0,-20,-40],[-50,-40,-20,-30,-30,-20,-40,-50]],
+  B:[[-20,-10,-10,-10,-10,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,10,10,5,0,-10],[-10,5,5,10,10,5,5,-10],[-10,0,10,10,10,10,0,-10],[-10,10,10,10,10,10,10,-10],[-10,5,0,0,0,0,5,-10],[-20,-10,-40,-10,-10,-40,-10,-20]],
+  R:[[0,0,0,0,0,0,0,0],[5,10,10,10,10,10,10,5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[0,0,0,5,5,0,0,0]],
+  Q:[[-20,-10,-10,-5,-5,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,5,5,5,0,-10],[-5,0,5,5,5,5,0,-5],[0,0,5,5,5,5,0,-5],[-10,5,5,5,5,5,0,-10],[-10,0,5,0,0,0,0,-10],[-20,-10,-10,-5,-5,-10,-10,-20]],
+  K:[[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],[20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20]],
 };
 
 // ─────────────────────────────────────────────
@@ -352,416 +419,503 @@ const PST = {
 // ─────────────────────────────────────────────
 let board, turn, castling, ep, over;
 let sel, vMoves, capW, capB, log;
+let lastMove=null;
+let gameHistory=[]; // {board,castling,ep,turn,move,lastMove} snapshots
+let moveCount=0;
+
+// Clock state
+let wTime, bTime, wInc, bInc;
+let clockInterval=null, clockStarted=false;
+let lastTickTime=null;
+
+// AI state
 let aiMode=false, aiColor='b', aiDiff='medium', aiThinking=false, aiGameId=0;
 
+// Replay state
+let replayMode=false, replayIdx=0;
+
+// ─────────────────────────────────────────────
+//  Core chess functions
+// ─────────────────────────────────────────────
 function cloneB(b){ return b.map(r=>[...r]); }
 function inBounds(r,c){ return r>=0&&r<8&&c>=0&&c<8; }
 
-// ─────────────────────────────────────────────
-//  Move generation (unchanged)
-// ─────────────────────────────────────────────
-function pseudoMoves(b, r, c) {
+function pseudoMoves(b,r,c){
   const p=b[r][c]; if(!p) return [];
-  const col=p[0], typ=p[1], opp=col==='w'?'b':'w';
+  const col=p[0],typ=p[1],opp=col==='w'?'b':'w';
   const mv=[];
-
-  if (typ==='P') {
-    const d=col==='w'?-1:1, start=col==='w'?6:1;
-    if (inBounds(r+d,c)&&!b[r+d][c]) {
-      mv.push([r+d,c]);
-      if (r===start&&!b[r+2*d][c]) mv.push([r+2*d,c]);
-    }
-    for (const dc of[-1,1])
-      if (inBounds(r+d,c+dc)&&b[r+d][c+dc]&&b[r+d][c+dc][0]===opp)
-        mv.push([r+d,c+dc]);
+  if(typ==='P'){
+    const d=col==='w'?-1:1,start=col==='w'?6:1;
+    if(inBounds(r+d,c)&&!b[r+d][c]){mv.push([r+d,c]);if(r===start&&!b[r+2*d][c])mv.push([r+2*d,c]);}
+    for(const dc of[-1,1])if(inBounds(r+d,c+dc)&&b[r+d][c+dc]&&b[r+d][c+dc][0]===opp)mv.push([r+d,c+dc]);
   }
-
-  if (typ==='R'||typ==='Q')
-    for (const [dr,dc] of[[0,1],[0,-1],[1,0],[-1,0]]) {
-      let nr=r+dr,nc=c+dc;
-      while(inBounds(nr,nc)){
-        if(b[nr][nc]){if(b[nr][nc][0]===opp)mv.push([nr,nc]);break;}
-        mv.push([nr,nc]);nr+=dr;nc+=dc;
-      }
-    }
-
-  if (typ==='B'||typ==='Q')
-    for (const [dr,dc] of[[1,1],[1,-1],[-1,1],[-1,-1]]) {
-      let nr=r+dr,nc=c+dc;
-      while(inBounds(nr,nc)){
-        if(b[nr][nc]){if(b[nr][nc][0]===opp)mv.push([nr,nc]);break;}
-        mv.push([nr,nc]);nr+=dr;nc+=dc;
-      }
-    }
-
-  if (typ==='N')
-    for (const [dr,dc] of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])
-      if(inBounds(r+dr,c+dc)&&(!b[r+dr][c+dc]||b[r+dr][c+dc][0]===opp))
-        mv.push([r+dr,c+dc]);
-
-  if (typ==='K')
-    for (const [dr,dc] of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])
-      if(inBounds(r+dr,c+dc)&&(!b[r+dr][c+dc]||b[r+dr][c+dc][0]===opp))
-        mv.push([r+dr,c+dc]);
-
+  if(typ==='R'||typ==='Q')for(const[dr,dc]of[[0,1],[0,-1],[1,0],[-1,0]]){let nr=r+dr,nc=c+dc;while(inBounds(nr,nc)){if(b[nr][nc]){if(b[nr][nc][0]===opp)mv.push([nr,nc]);break;}mv.push([nr,nc]);nr+=dr;nc+=dc;}}
+  if(typ==='B'||typ==='Q')for(const[dr,dc]of[[1,1],[1,-1],[-1,1],[-1,-1]]){let nr=r+dr,nc=c+dc;while(inBounds(nr,nc)){if(b[nr][nc]){if(b[nr][nc][0]===opp)mv.push([nr,nc]);break;}mv.push([nr,nc]);nr+=dr;nc+=dc;}}
+  if(typ==='N')for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])if(inBounds(r+dr,c+dc)&&(!b[r+dr][c+dc]||b[r+dr][c+dc][0]===opp))mv.push([r+dr,c+dc]);
+  if(typ==='K')for(const[dr,dc]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])if(inBounds(r+dr,c+dc)&&(!b[r+dr][c+dc]||b[r+dr][c+dc][0]===opp))mv.push([r+dr,c+dc]);
   return mv;
 }
 
-function findKing(b,col){
-  for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(b[r][c]===col+'K') return [r,c];
-  return null;
-}
+function findKing(b,col){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===col+'K')return[r,c];return null;}
 
 function inCheck(b,col){
-  const k=findKing(b,col); if(!k) return false;
-  const [kr,kc]=k, opp=col==='w'?'b':'w';
-  for(let r=0;r<8;r++) for(let c=0;c<8;c++)
-    if(b[r][c]&&b[r][c][0]===opp)
-      if(pseudoMoves(b,r,c).some(([mr,mc])=>mr===kr&&mc===kc)) return true;
+  const k=findKing(b,col);if(!k)return false;
+  const[kr,kc]=k,opp=col==='w'?'b':'w';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]&&b[r][c][0]===opp)if(pseudoMoves(b,r,c).some(([mr,mc])=>mr===kr&&mc===kc))return true;
   return false;
 }
 
 function applyMove(b,fr,fc,tr,tc,sp,col){
-  const nb=cloneB(b);
-  nb[tr][tc]=nb[fr][fc]; nb[fr][fc]=null;
-  if(sp==='ep')    nb[fr][tc]=null;
-  if(sp==='castleK'){ const row=col==='w'?7:0; nb[row][5]=nb[row][7]; nb[row][7]=null; }
-  if(sp==='castleQ'){ const row=col==='w'?7:0; nb[row][3]=nb[row][0]; nb[row][0]=null; }
-  if(nb[tr][tc]&&nb[tr][tc][1]==='P'&&(tr===0||tr===7)) nb[tr][tc]=col+'Q';
+  const nb=cloneB(b);nb[tr][tc]=nb[fr][fc];nb[fr][fc]=null;
+  if(sp==='ep')nb[fr][tc]=null;
+  if(sp==='castleK'){const row=col==='w'?7:0;nb[row][5]=nb[row][7];nb[row][7]=null;}
+  if(sp==='castleQ'){const row=col==='w'?7:0;nb[row][3]=nb[row][0];nb[row][0]=null;}
+  if(nb[tr][tc]&&nb[tr][tc][1]==='P'&&(tr===0||tr===7))nb[tr][tc]=col+'Q';
   return nb;
 }
 
 function legalMoves(b,r,c,cast,epSq){
-  const p=b[r][c]; if(!p) return [];
-  const col=p[0], typ=p[1];
-  let mv=pseudoMoves(b,r,c);
-
-  if(typ==='P'&&epSq){
-    const[er,ec]=epSq, d=col==='w'?-1:1;
-    if(er===r+d&&Math.abs(ec-c)===1) mv.push([er,ec,'ep']);
-  }
-
+  const p=b[r][c];if(!p)return[];
+  const col=p[0],typ=p[1];let mv=pseudoMoves(b,r,c);
+  if(typ==='P'&&epSq){const[er,ec]=epSq,d=col==='w'?-1:1;if(er===r+d&&Math.abs(ec-c)===1)mv.push([er,ec,'ep']);}
   if(typ==='K'&&!inCheck(b,col)){
     const row=col==='w'?7:0;
     if(r===row&&c===4){
-      if(cast[col+'K']&&!b[row][5]&&!b[row][6]&&b[row][7]===col+'R'){
-        const b1=cloneB(b); b1[row][5]=b[row][4]; b1[row][4]=null;
-        const b2=cloneB(b); b2[row][6]=b[row][4]; b2[row][4]=null;
-        if(!inCheck(b1,col)&&!inCheck(b2,col)) mv.push([row,6,'castleK']);
-      }
-      if(cast[col+'Q']&&!b[row][1]&&!b[row][2]&&!b[row][3]&&b[row][0]===col+'R'){
-        const b1=cloneB(b); b1[row][3]=b[row][4]; b1[row][4]=null;
-        const b2=cloneB(b); b2[row][2]=b[row][4]; b2[row][4]=null;
-        if(!inCheck(b1,col)&&!inCheck(b2,col)) mv.push([row,2,'castleQ']);
-      }
+      if(cast[col+'K']&&!b[row][5]&&!b[row][6]&&b[row][7]===col+'R'){const b1=cloneB(b);b1[row][5]=b[row][4];b1[row][4]=null;const b2=cloneB(b);b2[row][6]=b[row][4];b2[row][4]=null;if(!inCheck(b1,col)&&!inCheck(b2,col))mv.push([row,6,'castleK']);}
+      if(cast[col+'Q']&&!b[row][1]&&!b[row][2]&&!b[row][3]&&b[row][0]===col+'R'){const b1=cloneB(b);b1[row][3]=b[row][4];b1[row][4]=null;const b2=cloneB(b);b2[row][2]=b[row][4];b2[row][4]=null;if(!inCheck(b1,col)&&!inCheck(b2,col))mv.push([row,2,'castleQ']);}
     }
   }
-
   return mv.filter(([tr,tc,sp])=>!inCheck(applyMove(b,r,c,tr,tc,sp,col),col));
 }
 
 function hasAnyLegal(b,col,cast,epSq){
-  for(let r=0;r<8;r++) for(let c=0;c<8;c++)
-    if(b[r][c]&&b[r][c][0]===col&&legalMoves(b,r,c,cast,epSq).length) return true;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]&&b[r][c][0]===col&&legalMoves(b,r,c,cast,epSq).length)return true;
   return false;
 }
 
 // ─────────────────────────────────────────────
-//  AI helpers
+//  AI
 // ─────────────────────────────────────────────
-
-// Pure version of the state-update logic in doMove — used by minimax
-function applyFull(b, cast, epSq, fr, fc, tr, tc, sp) {
-  const col=b[fr][fc][0], typ=b[fr][fc][1], cap=b[tr][tc];
+function applyFull(b,cast,epSq,fr,fc,tr,tc,sp){
+  const col=b[fr][fc][0],typ=b[fr][fc][1],cap=b[tr][tc];
   const nb=applyMove(b,fr,fc,tr,tc,sp,col);
   const nc={...cast};
-  if(typ==='K'){ nc[col+'K']=false; nc[col+'Q']=false; }
-  if(typ==='R'){ if(fc===0) nc[col+'Q']=false; if(fc===7) nc[col+'K']=false; }
-  if(cap&&cap[1]==='R'){
-    const cc=cap[0], rr=cc==='w'?7:0;
-    if(tr===rr){ if(tc===0)nc[cc+'Q']=false; if(tc===7)nc[cc+'K']=false; }
-  }
-  const nep=(typ==='P'&&Math.abs(tr-fr)===2)?[(fr+tr)/2,fc]:null;
-  return {b:nb, cast:nc, ep:nep};
+  if(typ==='K'){nc[col+'K']=false;nc[col+'Q']=false;}
+  if(typ==='R'){if(fc===0)nc[col+'Q']=false;if(fc===7)nc[col+'K']=false;}
+  if(cap&&cap[1]==='R'){const cc=cap[0],rr=cc==='w'?7:0;if(tr===rr){if(tc===0)nc[cc+'Q']=false;if(tc===7)nc[cc+'K']=false;}}
+  return{b:nb,cast:nc,ep:(typ==='P'&&Math.abs(tr-fr)===2)?[(fr+tr)/2,fc]:null};
 }
 
-// All legal moves for a color, as flat objects
-function getAllLegal(b, col, cast, epSq) {
+function getAllLegal(b,col,cast,epSq){
   const moves=[];
-  for(let r=0;r<8;r++) for(let c=0;c<8;c++)
-    if(b[r][c]&&b[r][c][0]===col)
-      for(const [tr,tc,sp] of legalMoves(b,r,c,cast,epSq))
-        moves.push({fr:r,fc:c,tr,tc,sp});
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]&&b[r][c][0]===col)for(const[tr,tc,sp]of legalMoves(b,r,c,cast,epSq))moves.push({fr:r,fc:c,tr,tc,sp});
   return moves;
 }
 
-// Static evaluation: positive = good for white
-function evaluate(b) {
-  let score=0;
-  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
-    const p=b[r][c]; if(!p) continue;
-    const col=p[0], typ=p[1];
-    const pv=PVAL[typ];
-    const tableRow = col==='w' ? r : 7-r;
-    const pst=PST[typ][tableRow][c];
-    score += (col==='w'?1:-1) * (pv+pst);
-  }
-  return score;
+function evaluate(b){
+  let s=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(!p)continue;const col=p[0],typ=p[1];const tr=col==='w'?r:7-r;s+=(col==='w'?1:-1)*(PVAL[typ]+PST[typ][tr][c]);}
+  return s;
 }
 
-// Minimax with alpha-beta pruning
-function minimax(bd, cast, epSq, depth, alpha, beta, isMax) {
-  if(depth===0) return evaluate(bd);
-
+function minimax(bd,cast,epSq,depth,alpha,beta,isMax){
+  if(depth===0)return evaluate(bd);
   const col=isMax?'w':'b';
   const moves=getAllLegal(bd,col,cast,epSq);
-
-  if(!moves.length)
-    return inCheck(bd,col) ? (isMax?-99999:99999) : 0; // checkmate or stalemate
-
-  // Move ordering: captures first (improves alpha-beta pruning)
-  moves.sort((a,b_)=> (bd[b_.tr][b_.tc]?1:0)-(bd[a.tr][a.tc]?1:0));
-
-  if(isMax){
-    let best=-Infinity;
-    for(const mv of moves){
-      const next=applyFull(bd,cast,epSq,mv.fr,mv.fc,mv.tr,mv.tc,mv.sp);
-      best=Math.max(best,minimax(next.b,next.cast,next.ep,depth-1,alpha,beta,false));
-      alpha=Math.max(alpha,best);
-      if(beta<=alpha) break;
-    }
-    return best;
-  } else {
-    let best=Infinity;
-    for(const mv of moves){
-      const next=applyFull(bd,cast,epSq,mv.fr,mv.fc,mv.tr,mv.tc,mv.sp);
-      best=Math.min(best,minimax(next.b,next.cast,next.ep,depth-1,alpha,beta,true));
-      beta=Math.min(beta,best);
-      if(beta<=alpha) break;
-    }
-    return best;
-  }
+  if(!moves.length)return inCheck(bd,col)?(isMax?-99999:99999):0;
+  moves.sort((a,b_)=>(bd[b_.tr][b_.tc]?1:0)-(bd[a.tr][a.tc]?1:0));
+  if(isMax){let best=-Infinity;for(const mv of moves){const n=applyFull(bd,cast,epSq,mv.fr,mv.fc,mv.tr,mv.tc,mv.sp);best=Math.max(best,minimax(n.b,n.cast,n.ep,depth-1,alpha,beta,false));alpha=Math.max(alpha,best);if(beta<=alpha)break;}return best;}
+  else{let best=Infinity;for(const mv of moves){const n=applyFull(bd,cast,epSq,mv.fr,mv.fc,mv.tr,mv.tc,mv.sp);best=Math.min(best,minimax(n.b,n.cast,n.ep,depth-1,alpha,beta,true));beta=Math.min(beta,best);if(beta<=alpha)break;}return best;}
 }
 
-function aiMove() {
-  if(over||turn!==aiColor||!aiMode){ aiThinking=false; return; }
-
+function aiMove(){
+  if(over||turn!==aiColor||!aiMode){aiThinking=false;return;}
   const moves=getAllLegal(board,aiColor,castling,ep);
-  if(!moves.length){ aiThinking=false; return; }
-
+  if(!moves.length){aiThinking=false;return;}
   let best;
-
-  if(aiDiff==='easy'){
-    // Random move, but prefer captures
-    const caps=moves.filter(m=>board[m.tr][m.tc]);
-    best=(caps.length?caps:moves)[Math.floor(Math.random()*((caps.length?caps:moves).length))];
-  } else {
+  if(aiDiff==='easy'){const caps=moves.filter(m=>board[m.tr][m.tc]);best=(caps.length?caps:moves)[Math.floor(Math.random()*((caps.length?caps:moves).length))];}
+  else{
     const depth=aiDiff==='hard'?3:2;
-    const isMax=aiColor==='w'; // AI maximizes if it's white
-    const sign=isMax?1:-1;     // look for best from AI's perspective
-    let bestScore=sign*-Infinity;
-
-    for(const mv of moves){
-      const next=applyFull(board,castling,ep,mv.fr,mv.fc,mv.tr,mv.tc,mv.sp);
-      const score=minimax(next.b,next.cast,next.ep,depth-1,-Infinity,Infinity,!isMax);
-      if(sign*score > sign*bestScore){ bestScore=score; best=mv; }
-    }
+    const isMax=aiColor==='w';const sign=isMax?1:-1;let bestScore=sign*-Infinity;
+    for(const mv of moves){const n=applyFull(board,castling,ep,mv.fr,mv.fc,mv.tr,mv.tc,mv.sp);const score=minimax(n.b,n.cast,n.ep,depth-1,-Infinity,Infinity,!isMax);if(sign*score>sign*bestScore){bestScore=score;best=mv;}}
   }
-
   aiThinking=false;
-  if(best) doMove(best.fr,best.fc,best.tr,best.tc,best.sp);
+  if(best)doMove(best.fr,best.fc,best.tr,best.tc,best.sp);
 }
 
 // ─────────────────────────────────────────────
-//  Notation helpers
+//  Clock
 // ─────────────────────────────────────────────
-function toAN(r,c){ return 'abcdefgh'[c]+(8-r); }
+function initClock(){
+  clearInterval(clockInterval);clockInterval=null;clockStarted=false;lastTickTime=null;
+  const key=document.getElementById('tc-select').value;
+  const tc=TIME_CONTROLS[key]||TIME_CONTROLS['5+0'];
+  wTime=bTime=tc.t;wInc=bInc=tc.i;
+  renderClock();
+}
 
+function fmtTime(ms){
+  if(!isFinite(ms))return '∞';
+  const tot=Math.max(0,Math.ceil(ms/1000));
+  const m=Math.floor(tot/60),s=tot%60;
+  return m+':'+(s<10?'0':'')+s;
+}
+
+function renderClock(){
+  const wEl=document.getElementById('cw-time'),bEl=document.getElementById('cb-time');
+  wEl.textContent=fmtTime(wTime); bEl.textContent=fmtTime(bTime);
+  const wBox=document.getElementById('clock-w'),bBox=document.getElementById('clock-b');
+  wBox.className='clock'+(turn==='w'&&!over?' active-clock':'')+(wTime<30000&&isFinite(wTime)?' low-time':'');
+  bBox.className='clock'+(turn==='b'&&!over?' active-clock':'')+(bTime<30000&&isFinite(bTime)?' low-time':'');
+}
+
+function tickClock(){
+  if(over){clearInterval(clockInterval);clockInterval=null;return;}
+  const now=Date.now();
+  const delta=lastTickTime?now-lastTickTime:100;
+  lastTickTime=now;
+  if(turn==='w')wTime-=delta; else bTime-=delta;
+  if(wTime<=0){wTime=0;flagTimeout('w');} else if(bTime<=0){bTime=0;flagTimeout('b');}
+  renderClock();
+}
+
+function flagTimeout(col){
+  clearInterval(clockInterval);clockInterval=null;
+  over=true;
+  const winner=col==='w'?'Black':'White';
+  render(winner+' wins on time!');
+  setTimeout(()=>gradeGame(),300);
+}
+
+function applyIncrement(col){
+  if(col==='w')wTime+=wInc; else bTime+=bInc;
+}
+
+// ─────────────────────────────────────────────
+//  Notation
+// ─────────────────────────────────────────────
+function toAN(r,c){return'abcdefgh'[c]+(8-r);}
 function moveNote(b,fr,fc,tr,tc,sp){
-  const typ=b[fr][fc][1], cap=b[tr][tc]||sp==='ep';
-  if(sp==='castleK') return 'O-O';
-  if(sp==='castleQ') return 'O-O-O';
-  if(typ==='P') return (cap?'abcdefgh'[fc]+'x':'')+toAN(tr,tc)+(tr===0||tr===7?'=Q':'');
+  const typ=b[fr][fc][1],cap=b[tr][tc]||sp==='ep';
+  if(sp==='castleK')return'O-O';if(sp==='castleQ')return'O-O-O';
+  if(typ==='P')return(cap?'abcdefgh'[fc]+'x':'')+toAN(tr,tc)+(tr===0||tr===7?'=Q':'');
   return typ+(cap?'x':'')+toAN(tr,tc);
 }
 
 // ─────────────────────────────────────────────
-//  Do a move
+//  doMove
 // ─────────────────────────────────────────────
 function doMove(fr,fc,tr,tc,sp){
-  const col=board[fr][fc][0], typ=board[fr][fc][1];
+  if(replayMode)return;
+  // Save snapshot for replay/grading
+  gameHistory.push({board:cloneB(board),castling:{...castling},ep:ep?[...ep]:null,turn,move:{fr,fc,tr,tc,sp},lastMove:lastMove?{...lastMove}:null});
+
+  const col=board[fr][fc][0],typ=board[fr][fc][1];
   const cap=board[tr][tc];
   const note=moveNote(board,fr,fc,tr,tc,sp);
 
-  if(cap) (col==='w'?capW:capB).push(cap);
-  if(sp==='ep') (col==='w'?capW:capB).push((col==='w'?'b':'w')+'P');
+  if(cap)(col==='w'?capW:capB).push(cap);
+  if(sp==='ep')(col==='w'?capW:capB).push((col==='w'?'b':'w')+'P');
 
   board=applyMove(board,fr,fc,tr,tc,sp,col);
+  lastMove={fr,fc,tr,tc};
 
   ep=(typ==='P'&&Math.abs(tr-fr)===2)?[(fr+tr)/2,fc]:null;
+  if(typ==='K'){castling[col+'K']=false;castling[col+'Q']=false;}
+  if(typ==='R'){if(fc===0)castling[col+'Q']=false;if(fc===7)castling[col+'K']=false;}
+  if(cap&&cap[1]==='R'){const cc=cap[0],rr=cc==='w'?7:0;if(tr===rr){if(tc===0)castling[cc+'Q']=false;if(tc===7)castling[cc+'K']=false;}}
 
-  if(typ==='K'){ castling[col+'K']=false; castling[col+'Q']=false; }
-  if(typ==='R'){ if(fc===0) castling[col+'Q']=false; if(fc===7) castling[col+'K']=false; }
-  if(cap&&cap[1]==='R'){
-    const cc=cap[0],rr=cc==='w'?7:0;
-    if(tr===rr){ if(tc===0)castling[cc+'Q']=false; if(tc===7)castling[cc+'K']=false; }
-  }
+  // Increment BEFORE turn switch
+  if(clockStarted) applyIncrement(col);
 
   turn=col==='w'?'b':'w';
+  moveCount++;
+
+  // Start clock on first move
+  if(!clockStarted&&isFinite(wTime)){
+    clockStarted=true;lastTickTime=Date.now();
+    clockInterval=setInterval(tickClock,100);
+  }
+
   const chk=inCheck(board,turn);
   const hasM=hasAnyLegal(board,turn,castling,ep);
 
-  let full=note, msg;
-  if(!hasM&&chk){  full+='#'; over=true; msg=(col==='w'?'White':'Black')+' wins by checkmate!'; }
-  else if(!hasM){  over=true; msg="Stalemate — it's a draw!"; }
-  else if(chk){    full+='+'; msg=(turn==='w'?'White':'Black')+' is in CHECK!'; }
-  else {           msg=(turn==='w'?'White':'Black')+"'s turn"; }
+  let full=note,msg;
+  if(!hasM&&chk){full+='#';over=true;msg=(col==='w'?'White':'Black')+' wins by checkmate!';}
+  else if(!hasM){over=true;msg="Stalemate — it's a draw!";}
+  else if(chk){full+='+';msg=(turn==='w'?'White':'Black')+' is in CHECK!';}
+  else{msg=aiMode&&turn===aiColor?'AI is thinking...':(turn==='w'?'White':'Black')+"'s turn";}
 
-  // Override message if AI is about to move
-  if(!over && aiMode && turn===aiColor) msg='AI is thinking...';
-
-  if(col==='w') log.push({n:log.length+1,w:full,b:''});
-  else if(log.length) log[log.length-1].b=full;
+  if(col==='w')log.push({n:log.length+1,w:full,b:''});
+  else if(log.length)log[log.length-1].b=full;
   else log.push({n:1,w:'...',b:full});
 
-  sel=null; vMoves=[];
+  sel=null;vMoves=[];
   render(msg);
 
-  // Schedule AI move
-  if(!over && aiMode && turn===aiColor){
-    aiThinking=true;
-    const gid=aiGameId;
-    setTimeout(()=>{ if(aiGameId===gid) aiMove(); }, 350);
-  }
+  if(over){clearInterval(clockInterval);clockInterval=null;setTimeout(()=>gradeGame(),400);return;}
+
+  if(aiMode&&turn===aiColor){aiThinking=true;const gid=aiGameId;setTimeout(()=>{if(aiGameId===gid)aiMove();},350);}
 }
 
 // ─────────────────────────────────────────────
-//  Click handler
+//  Click
 // ─────────────────────────────────────────────
 function clickSq(r,c){
-  if(over) return;
-  if(aiMode && (turn===aiColor||aiThinking)) return; // AI's turn
-
+  if(over||replayMode)return;
+  if(aiMode&&(turn===aiColor||aiThinking))return;
   const p=board[r][c];
-
   if(sel){
     const mv=vMoves.find(([tr,tc])=>tr===r&&tc===c);
-    if(mv){ doMove(sel[0],sel[1],r,c,mv[2]); return; }
-    if(p&&p[0]===turn){ sel=[r,c]; vMoves=legalMoves(board,r,c,castling,ep); render(); return; }
-    sel=null; vMoves=[]; render(); return;
+    if(mv){doMove(sel[0],sel[1],r,c,mv[2]);return;}
+    if(p&&p[0]===turn){sel=[r,c];vMoves=legalMoves(board,r,c,castling,ep);render();return;}
+    sel=null;vMoves=[];render();return;
   }
-
-  if(p&&p[0]===turn){
-    sel=[r,c]; vMoves=legalMoves(board,r,c,castling,ep); render();
-  }
+  if(p&&p[0]===turn){sel=[r,c];vMoves=legalMoves(board,r,c,castling,ep);render();}
 }
 
 // ─────────────────────────────────────────────
 //  Render
 // ─────────────────────────────────────────────
-function render(msg){
+const SQ_PX=72;
+
+function renderBoard(bd, activeTurn, sq_sel, sq_vMoves, sq_lastMove, animated){
   const boardEl=document.getElementById('board');
   boardEl.innerHTML='';
-
-  const chkKing=inCheck(board,turn)?findKing(board,turn):null;
+  const chkKing=inCheck(bd,activeTurn)?findKing(bd,activeTurn):null;
 
   for(let r=0;r<8;r++){
     for(let c=0;c<8;c++){
       const sq=document.createElement('div');
       sq.className='sq '+((r+c)%2===0?'light':'dark');
 
-      if(sel&&sel[0]===r&&sel[1]===c)              sq.classList.add('selected');
-      if(chkKing&&chkKing[0]===r&&chkKing[1]===c) sq.classList.add('check-sq');
+      if(sq_sel&&sq_sel[0]===r&&sq_sel[1]===c)sq.classList.add('selected');
+      if(chkKing&&chkKing[0]===r&&chkKing[1]===c)sq.classList.add('check-sq');
+      if(sq_lastMove&&sq_lastMove.fr===r&&sq_lastMove.fc===c)sq.classList.add('last-from');
+      if(sq_lastMove&&sq_lastMove.tr===r&&sq_lastMove.tc===c)sq.classList.add('last-to');
 
-      const vm=vMoves.find(([tr,tc])=>tr===r&&tc===c);
-      if(vm){
-        const isCapture=board[r][c]||vm[2]==='ep';
-        sq.classList.add(isCapture?'v-cap':'v-move');
-      }
+      const vm=sq_vMoves&&sq_vMoves.find(([tr,tc])=>tr===r&&tc===c);
+      if(vm){sq.classList.add(bd[r][c]||vm[2]==='ep'?'v-cap':'v-move');}
 
-      const p=board[r][c];
+      const p=bd[r][c];
       if(p){
         const el=document.createElement('div');
         el.className=`piece ${p[0]}${p[1]}`;
         el.textContent=SYM[p];
+        // Slide animation on the moved piece
+        if(animated&&sq_lastMove&&sq_lastMove.tr===r&&sq_lastMove.tc===c){
+          const dx=(sq_lastMove.fc-c)*SQ_PX;
+          const dy=(sq_lastMove.fr-r)*SQ_PX;
+          el.style.setProperty('--slide-x',dx+'px');
+          el.style.setProperty('--slide-y',dy+'px');
+          el.classList.add('sliding');
+        }
         sq.appendChild(el);
       }
-
-      sq.addEventListener('click',()=>clickSq(r,c));
+      if(!replayMode)sq.addEventListener('click',()=>clickSq(r,c));
+      else sq.addEventListener('click',()=>{}); // no-op in replay
       boardEl.appendChild(sq);
     }
   }
+}
 
-  if(msg) document.getElementById('status').textContent=msg;
-
+function render(msg){
+  if(replayMode)return;
+  renderBoard(board,turn,sel,vMoves,lastMove,true);
+  if(msg)document.getElementById('status').textContent=msg;
   document.getElementById('cap-b').innerHTML=capB.map(p=>`<span>${SYM[p]}</span>`).join('');
   document.getElementById('cap-w').innerHTML=capW.map(p=>`<span>${SYM[p]}</span>`).join('');
-
+  renderClock();
   const logEl=document.getElementById('move-log');
-  logEl.innerHTML=log.map(e=>`<div class="log-row">${e.n}. ${e.w} ${e.b}</div>`).join('');
+  logEl.innerHTML=log.map((e,i)=>`<div class="log-row" data-i="${i}">${e.n}. ${e.w} ${e.b}</div>`).join('');
   logEl.scrollTop=logEl.scrollHeight;
+}
+
+// ─────────────────────────────────────────────
+//  Replay
+// ─────────────────────────────────────────────
+function enterReplay(){
+  replayMode=true;
+  document.getElementById('grade-overlay').classList.remove('active');
+  document.getElementById('replay-bar').classList.add('active');
+  replayIdx=gameHistory.length;
+  renderReplay(replayIdx);
+}
+
+function exitReplay(){
+  replayMode=false;
+  document.getElementById('replay-bar').classList.remove('active');
+  renderBoard(board,turn,null,[],lastMove,false);
+  const logEl=document.getElementById('move-log');
+  logEl.innerHTML=log.map((e,i)=>`<div class="log-row" data-i="${i}">${e.n}. ${e.w} ${e.b}</div>`).join('');
+  logEl.scrollTop=logEl.scrollHeight;
+}
+
+function renderReplay(idx){
+  replayIdx=Math.max(0,Math.min(idx,gameHistory.length));
+  let bd,activeTurn,lm;
+  if(replayIdx===0){
+    bd=INIT.map(r=>[...r]);activeTurn='w';lm=null;
+  } else {
+    const snap=gameHistory[replayIdx-1];
+    bd=applyMove(snap.board,snap.move.fr,snap.move.fc,snap.move.tr,snap.move.tc,snap.move.sp,snap.turn);
+    activeTurn=snap.turn==='w'?'b':'w';
+    lm={fr:snap.move.fr,fc:snap.move.fc,tr:snap.move.tr,tc:snap.move.tc};
+  }
+  renderBoard(bd,activeTurn,null,[],lm,false);
+  document.getElementById('rb-label').textContent=`Move ${replayIdx} / ${gameHistory.length}`;
+  // Highlight move log row
+  const logEl=document.getElementById('move-log');
+  const rows=logEl.querySelectorAll('.log-row');
+  rows.forEach((row,i)=>{
+    // log entry i corresponds to moves 2i and 2i+1
+    const mvIdx=replayIdx-1;
+    const logEntryForMove=Math.floor(mvIdx/2);
+    row.classList.toggle('current',i===logEntryForMove&&replayIdx>0);
+  });
+  if(replayIdx>0){
+    const cur=logEl.querySelector('.log-row.current');
+    if(cur)cur.scrollIntoView({block:'nearest'});
+  }
+  document.getElementById('status').textContent=
+    replayIdx===0?'Start position':'After move '+replayIdx;
+}
+
+// ─────────────────────────────────────────────
+//  Grading
+// ─────────────────────────────────────────────
+function gradeGame(){
+  if(gameHistory.length===0){showGradeModal({score:0,acc:0,brill:0,good:0,inacc:0,mist:0,blund:0});return;}
+  document.getElementById('g-score').textContent='Grading...';
+  document.getElementById('grade-overlay').classList.add('active');
+
+  // Grade asynchronously in small chunks
+  const results={brill:0,good:0,inacc:0,mist:0,blund:0};
+  let idx=0;
+
+  function step(){
+    const CHUNK=4;
+    const end=Math.min(idx+CHUNK,gameHistory.length);
+    for(;idx<end;idx++){
+      const snap=gameHistory[idx];
+      // In VS AI mode, only grade human moves
+      if(aiMode&&snap.turn===aiColor)continue;
+
+      // Evaluate position after the move was played
+      const nb=applyMove(snap.board,snap.move.fr,snap.move.fc,snap.move.tr,snap.move.tc,snap.move.sp,snap.turn);
+      const playerEval=evaluate(nb);
+
+      // Find best move eval at depth 1
+      const allMoves=getAllLegal(snap.board,snap.turn,snap.castling,snap.ep);
+      let bestEval=snap.turn==='w'?-Infinity:Infinity;
+      for(const mv of allMoves){
+        const ab=applyMove(snap.board,mv.fr,mv.fc,mv.tr,mv.tc,mv.sp,snap.turn);
+        const e=evaluate(ab);
+        if(snap.turn==='w'?e>bestEval:e<bestEval)bestEval=e;
+      }
+
+      // diff from player's perspective
+      const diff=snap.turn==='w'?(bestEval-playerEval):(playerEval-bestEval);
+      if(diff<30)results.brill++;
+      else if(diff<80)results.good++;
+      else if(diff<200)results.inacc++;
+      else if(diff<400)results.mist++;
+      else results.blund++;
+    }
+
+    if(idx<gameHistory.length){setTimeout(step,0);}
+    else{
+      const total=results.brill+results.good+results.inacc+results.mist+results.blund;
+      const scoreSum=results.brill*100+results.good*80+results.inacc*50+results.mist*20+results.blund*0;
+      const score=total?Math.round(scoreSum/total):0;
+      showGradeModal({score,acc:score,...results});
+    }
+  }
+  setTimeout(step,50);
+}
+
+function showGradeModal({score,acc,brill,good,inacc,mist,blund}){
+  document.getElementById('g-score').textContent=score+' / 100';
+  document.getElementById('g-acc').textContent=acc+'%';
+  document.getElementById('g-brill').textContent=brill;
+  document.getElementById('g-good').textContent=good;
+  document.getElementById('g-inacc').textContent=inacc;
+  document.getElementById('g-mist').textContent=mist;
+  document.getElementById('g-blund').textContent=blund;
+  document.getElementById('grade-overlay').classList.add('active');
 }
 
 // ─────────────────────────────────────────────
 //  Init
 // ─────────────────────────────────────────────
 function init(){
-  // Read UI settings
   const modeEl=document.querySelector('input[name="mode"]:checked');
   const diffEl=document.querySelector('input[name="diff"]:checked');
   const colorEl=document.querySelector('input[name="color"]:checked');
-
-  aiMode  = modeEl&&modeEl.value==='ai';
-  aiDiff  = diffEl?diffEl.value:'medium';
-  const playerColor = colorEl?colorEl.value:'w';
-  aiColor = playerColor==='w'?'b':'w';
-
-  // Cancel any pending AI timeout
-  aiGameId++;
-  aiThinking=false;
+  aiMode=modeEl&&modeEl.value==='ai';
+  aiDiff=diffEl?diffEl.value:'medium';
+  const playerColor=colorEl?colorEl.value:'w';
+  aiColor=playerColor==='w'?'b':'w';
+  aiGameId++;aiThinking=false;
 
   board=INIT.map(r=>[...r]);
-  turn='w'; over=false; sel=null; vMoves=[];
+  turn='w';over=false;sel=null;vMoves=[];
   castling={wK:true,wQ:true,bK:true,bQ:true};
-  ep=null; capW=[]; capB=[]; log=[];
+  ep=null;capW=[];capB=[];log=[];
+  lastMove=null;gameHistory=[];moveCount=0;
 
-  // Labels (only built once)
+  replayMode=false;
+  document.getElementById('replay-bar').classList.remove('active');
+  document.getElementById('grade-overlay').classList.remove('active');
+
+  initClock();
+
   const rk=document.getElementById('rank-labels');
-  if(!rk.children.length)
-    for(let r=0;r<8;r++){const d=document.createElement('div');d.className='rlbl';d.textContent=8-r;rk.appendChild(d);}
+  if(!rk.children.length)for(let r=0;r<8;r++){const d=document.createElement('div');d.className='rlbl';d.textContent=8-r;rk.appendChild(d);}
   const fl=document.getElementById('file-labels');
-  if(!fl.children.length)
-    for(let c=0;c<8;c++){const d=document.createElement('div');d.className='flbl';d.textContent='abcdefgh'[c];fl.appendChild(d);}
+  if(!fl.children.length)for(let c=0;c<8;c++){const d=document.createElement('div');d.className='flbl';d.textContent='abcdefgh'[c];fl.appendChild(d);}
 
-  let startMsg = "White's turn";
-  // If AI moves first (AI is white)
-  if(aiMode && aiColor==='w'){
-    startMsg='AI is thinking...';
-    aiThinking=true;
+  let startMsg="White's turn";
+  if(aiMode&&aiColor==='w'){
+    startMsg='AI is thinking...';aiThinking=true;
     const gid=aiGameId;
-    setTimeout(()=>{ if(aiGameId===gid) aiMove(); }, 500);
+    setTimeout(()=>{if(aiGameId===gid)aiMove();},500);
   }
-
   render(startMsg);
 }
 
 // ─────────────────────────────────────────────
 //  Event listeners
 // ─────────────────────────────────────────────
-document.getElementById('new-game').addEventListener('click', init);
+document.getElementById('new-game').addEventListener('click',init);
+document.getElementById('tc-select').addEventListener('change',init);
 
-// Show/hide AI options and restart when mode changes
 document.querySelectorAll('input[name="mode"]').forEach(r=>{
-  r.addEventListener('change', ()=>{
-    document.getElementById('ai-opts').style.display =
-      r.value==='ai'&&r.checked ? 'block' : 'none';
+  r.addEventListener('change',()=>{
+    document.getElementById('ai-opts').style.display=r.value==='ai'&&r.checked?'block':'none';
     init();
   });
 });
+document.querySelectorAll('input[name="diff"],input[name="color"]').forEach(r=>r.addEventListener('change',init));
 
-// Restart when difficulty or player color changes
-document.querySelectorAll('input[name="diff"], input[name="color"]').forEach(r=>{
-  r.addEventListener('change', init);
+// Grade modal buttons
+document.getElementById('btn-review').addEventListener('click',enterReplay);
+document.getElementById('btn-dismiss').addEventListener('click',()=>document.getElementById('grade-overlay').classList.remove('active'));
+
+// Replay bar buttons
+document.getElementById('rb-start').addEventListener('click',()=>renderReplay(0));
+document.getElementById('rb-prev').addEventListener('click',()=>renderReplay(replayIdx-1));
+document.getElementById('rb-next').addEventListener('click',()=>renderReplay(replayIdx+1));
+document.getElementById('rb-end').addEventListener('click',()=>renderReplay(gameHistory.length));
+document.getElementById('rb-exit').addEventListener('click',exitReplay);
+
+// Click move log row to jump to that move in replay
+document.getElementById('move-log').addEventListener('click',e=>{
+  if(!replayMode)return;
+  const row=e.target.closest('.log-row');
+  if(!row)return;
+  const i=+row.dataset.i;
+  renderReplay(i*2+2); // jump to end of that log entry (black's move)
 });
 
 init();
